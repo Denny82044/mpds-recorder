@@ -69,7 +69,7 @@ index b1d1d42..5937872 100644
  				u16* igmPals = (u16*)igmText;
 diff --git a/retail/arm9/source/mpds_sessions.cpp b/retail/arm9/source/mpds_sessions.cpp
 new file mode 100644
-index 0000000..17c9f7e
+index 0000000..3f6d74d
 --- /dev/null
 +++ b/retail/arm9/source/mpds_sessions.cpp
 @@ -0,0 +1,92 @@
@@ -120,7 +120,7 @@ index 0000000..17c9f7e
 +		u32e header[4] = {0};
 +		fseek(file, MPRP_SLOT(i), SEEK_SET);
 +		fread(header, 1, sizeof(header), file);
-+		if (header[0] != MPRP_MAGIC || header[1] == 0 || header[1] > MPRP_MAX_SAMPLES) continue;
++		if (!MPRP_IS_RUN(header[0]) || header[1] == 0 || header[1] > MPRP_MAX_SAMPLES) continue;
 +
 +		if (number == 0) {
 +			snprintf(gtlo, sizeof(gtlo), "%s/mpdsrecorder/gtlo", drive);
@@ -143,7 +143,7 @@ index 0000000..17c9f7e
 +		if (!out) continue;
 +		header[2] = number;
 +		bool ok = (fwrite(header, 1, sizeof(header), out) == sizeof(header));
-+		u32e left = header[1] * MPRP_SAMPLE * 2;
++		u32e left = header[1] * (header[0] == MPRP_MAGIC ? MPRP_SAMPLE : MPRP_SAMPLE_OLD) * 2;
 +		fseek(file, MPRP_SLOT(i) + sizeof(header), SEEK_SET);
 +		while (ok && left > 0) {
 +			const u32e len = left > sizeof(buffer) ? sizeof(buffer) : left;
@@ -166,10 +166,10 @@ index 0000000..17c9f7e
 +	fclose(file);
 +}
 diff --git a/retail/cardenginei/arm7/source/cardengine.c b/retail/cardenginei/arm7/source/cardengine.c
-index defdb72..b2bec92 100644
+index defdb72..0067a76 100644
 --- a/retail/cardenginei/arm7/source/cardengine.c
 +++ b/retail/cardenginei/arm7/source/cardengine.c
-@@ -1820,6 +1820,148 @@ void myIrqHandlerFIFO(void) {
+@@ -1820,6 +1820,154 @@ void myIrqHandlerFIFO(void) {
  }
  
  
@@ -242,7 +242,7 @@ index defdb72..b2bec92 100644
 +	if (mprpSlot < 0) { // find a free slot, one per vblank
 +		static u32 h[4];
 +		fileRead((char*)h, &screenshotFile, MPRP_SLOT(mprpNext), sizeof(h));
-+		if (h[0] != MPRP_MAGIC) mprpSlot = mprpNext;
++		if (!MPRP_IS_RUN(h[0])) mprpSlot = mprpNext;
 +		else if (++mprpNext >= MPRP_SLOTS) { mprpNext = 0; mprpSaveSize = 0; } // full: relaunch to sort
 +		mprpHeader[2] = mprpNext + 1;
 +	} else if (mprpSaveDone == 0) {
@@ -282,6 +282,8 @@ index defdb72..b2bec92 100644
 +	now[3] = ready ? *(vu16*)(work + 0x20C) : 0;
 +	now[4] = mprpPresses();
 +	now[5] = *(vu16*)0x0214D434;
++	now[6] = ready ? *(vu16*)(work + 0x218) : 0; // the third and fourth players
++	now[7] = ready ? *(vu16*)(work + 0x224) : 0;
 +	const bool fresh = ready && (now[0] == 599 && now[1] == 0 && now[2] == 0);
 +
 +	if (fresh) {
@@ -304,7 +306,11 @@ index defdb72..b2bec92 100644
 +	} else {
 +		mprpAppend(now);
 +		if (now[1] != 0 && mprpTail == 0) {
-+			mprpHeader[3] = now[2] | MPRP_CHARS(*(vu32*)MPRP_PLAYER(0), *(vu32*)MPRP_PLAYER(1));
++			u32 four = 0; // those two players' data is all zero in a two-player match
++			for (u32 at = 0x218; at < 0x230; at += 4) four |= *(vu32*)(work + at);
++			mprpHeader[3] = now[2] | (four
++				? MPRP_CHARS4(*(vu32*)MPRP_PLAYER(0), *(vu32*)MPRP_PLAYER(1), *(vu32*)MPRP_PLAYER(2), *(vu32*)MPRP_PLAYER(3))
++				: MPRP_CHARS(*(vu32*)MPRP_PLAYER(0), *(vu32*)MPRP_PLAYER(1)));
 +			mprpKept = true;
 +			mprpSave(); // straight away, in case the console is switched off
 +		}
@@ -318,7 +324,7 @@ index defdb72..b2bec92 100644
  void myIrqHandlerVBlank(void) {
    while (1) {
  	#ifdef DEBUG		
-@@ -1917,6 +2059,10 @@ void myIrqHandlerVBlank(void) {
+@@ -1917,6 +2065,10 @@ void myIrqHandlerVBlank(void) {
  	}
  #endif */
  
@@ -330,10 +336,10 @@ index defdb72..b2bec92 100644
  		if (tryLockMutex(&saveMutex)) {
  #ifdef TWLSDK
 diff --git a/retail/cardenginei/arm9/source/cardengine.c b/retail/cardenginei/arm9/source/cardengine.c
-index 24c8b33..774b10b 100644
+index 24c8b33..4aa5311 100644
 --- a/retail/cardenginei/arm9/source/cardengine.c
 +++ b/retail/cardenginei/arm9/source/cardengine.c
-@@ -1615,6 +1615,25 @@ void myIrqHandlerVcount(void) {
+@@ -1615,6 +1615,27 @@ void myIrqHandlerVcount(void) {
  }
  
  //---------------------------------------------------------------------------------
@@ -349,6 +355,8 @@ index 24c8b33..774b10b 100644
 +	DC_FlushRange((u32*)MPRP_MODE_WORD, 4);
 +	DC_FlushRange((u32*)MPRP_PLAYER(0), 4); // characters
 +	DC_FlushRange((u32*)MPRP_PLAYER(1), 4);
++	DC_FlushRange((u32*)MPRP_PLAYER(2), 4);
++	DC_FlushRange((u32*)MPRP_PLAYER(3), 4);
 +	DC_FlushRange((u32*)0x0215F0A0, 4);
 +	const u32 work = *(vu32*)0x0215F0A0;
 +	if (work < 0x02000000 || work >= 0x023FF000 || (work & 3)) return;
@@ -359,7 +367,7 @@ index 24c8b33..774b10b 100644
  void myIrqHandlerIPC(void) {
  //---------------------------------------------------------------------------------
  	#ifdef DEBUG
-@@ -1705,6 +1724,11 @@ void myIrqHandlerIPC(void) {
+@@ -1705,6 +1726,11 @@ void myIrqHandlerIPC(void) {
  		case 0x9:
  			inGameMenu((s32*)0);
  			break;
@@ -373,20 +381,23 @@ index 24c8b33..774b10b 100644
  	if (sharedAddr[4] == 0x57534352) {
 diff --git a/retail/common/include/mprp.h b/retail/common/include/mprp.h
 new file mode 100644
-index 0000000..ce3a823
+index 0000000..6c047ab
 --- /dev/null
 +++ b/retail/common/include/mprp.h
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,35 @@
 +// Replay recorder for Mario Party DS (USA Rev 2) "Get the Lead Out"
 +#ifndef MPRP_H
 +#define MPRP_H
 +#define MPRP_IPC          0xA         // ARM7 -> ARM9, once per vblank while the minigame is loaded
-+#define MPRP_MAGIC        0x3252504D  // "MPR2"
++#define MPRP_MAGIC        0x3352504D  // "MPR3"
++#define MPRP_MAGIC_OLD    0x3252504D  // "MPR2", from before four-player support
++#define MPRP_IS_RUN(m)    ((m) == MPRP_MAGIC || (m) == MPRP_MAGIC_OLD)
++#define MPRP_SAMPLE_OLD   6
 +#define MPRP_BUFFER       0x0DB00000  // extra 3DS RAM, unused while the ROM is below it
 +#define MPRP_MAX_ROM      0x1700000
-+#define MPRP_MAX_SAMPLES  4096
++#define MPRP_MAX_SAMPLES  4095        // header and samples fill one 64 KB slot
 +#define MPRP_LEAD         900         // vblanks kept from before the round starts
-+#define MPRP_SAMPLE       6           // u16s: timer, tally, score, opponent score, presses, record
++#define MPRP_SAMPLE       8           // u16s: timer, tally, score, COM 1 score, presses, record, COM 2, COM 3
 +#define MPRP_CHUNK        0x1000
 +#define MPRP_TAIL         1500        // vblanks kept after the results tally starts
 +// 1080Hz mod: the local player's presses for the last 60 pad polls, then the next index
@@ -405,5 +416,7 @@ index 0000000..ce3a823
 +#define MPRP_PLAYER(i)    ((MPRP_MODE() == 0 ? 0x0214CD88 : MPRP_MODE() == 3 ? 0x0214CFBC : 0x0214D1F0) + 0x24 + (i) * 0x74)
 +// The saved score word also holds the two characters
 +#define MPRP_CHARS(p1, com) ((1 << 24) | (((p1) & 7) << 16) | (((com) & 7) << 20))
++// Four players: all of that, the other two COMs, and the top bit
++#define MPRP_CHARS4(p1, com, com2, com3) (MPRP_CHARS(p1, com) | (1u << 31) | (((com2) & 7) << 25) | (((com3) & 7) << 28))
 +#define MPRP_LOADED() (*(vu32*)0x0215C260 == 0xE24DD008 && *(vu32*)0x0215C660 == 0x13A0000C && *(vu32*)0x0215D660 == 0x0215EFC0)
 +#endif
