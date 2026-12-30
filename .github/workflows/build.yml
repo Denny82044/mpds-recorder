@@ -9,8 +9,6 @@ on:
     branches: ["*"]
     paths-ignore:
       - 'README.md'
-  release:
-    types: [created]
 
 jobs:
   build:
