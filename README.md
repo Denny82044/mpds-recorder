@@ -11,11 +11,11 @@ This is not an official nds-bootstrap release. Please report problems here, not 
 
 ## Install
 
-1. Download `nds-bootstrap.7z` from **Releases** and extract it.
-2. Copy the files inside its `nds-bootstrap` folder into the `_nds` folder on your SD card, replacing the old ones.
-3. In TWiLight Menu++ settings, set the nds-bootstrap version to **Nightly**.
+1. Download `nds-bootstrap-nightly.nds` from **Releases**.
+2. Copy it into the `_nds` folder on your SD card, replacing the old one. Keep a copy of the old file if you want to switch back.
+3. In TWiLight Menu++, press Y on your modded copy of MPDS, scroll down, and set the nds-bootstrap version to **Nightly**.
 
-If you update TWiLight Menu++, do these steps again.
+If you update TWiLight Menu++ or nds-bootstrap, copy the file over again, and check that the Nightly build is still selected.
 
 ## Use
 
