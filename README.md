@@ -7,7 +7,7 @@ This is not an official nds-bootstrap release. Please report problems here, not 
 ## What you need
 
 - A 3DS or 2DS with [TWiLight Menu++](https://github.com/DS-Homebrew/TWiLightMenu) (tested on an original 2DS)
-- **Mario Party DS (USA, Rev 2)** with the 1080Hz or 60Hz with the CPS display mod.
+- **Mario Party DS (USA, Rev 2)** with the 1080Hz or 60Hz with the CPS overlay mod
 
 ## Install
 
