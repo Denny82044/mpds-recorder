@@ -17,7 +17,7 @@ This is not an official nds-bootstrap release. Please report problems here, not 
 
 If you update TWiLight Menu++ or nds-bootstrap, copy the file over again, and check that the Nightly build is still selected.
 
-## Use
+## Usage
 
 Just play, rounds are saved automatically. The next time you launch the game, they are sorted into `mpdsrecorder/gtlo/` by session and score.
 
