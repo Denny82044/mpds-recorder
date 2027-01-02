@@ -13,7 +13,7 @@ This is not an official nds-bootstrap release. Please report problems here, not 
 
 1. Download `nds-bootstrap-nightly.nds` from **Releases**.
 2. Copy it into the `_nds` folder on your SD card, replacing the old one. Keep a copy of the old file if you want to switch back (only change this for Mario Party DS. Leave your other games on the normal version).
-3. In TWiLight Menu++, press Y on your modded copy of MPDS (with the 1080Hz mod, or the 60Hz CPS overlay mod), scroll down, and set the nds-bootstrap version to **Nightly**.
+3. In TWiLight Menu++, press Y on your modded copy of MPDS (with the latest 1080Hz mod, which can be the regular build, or the downpause build), scroll down, and set the nds-bootstrap version to **Nightly**.
 
 If you update TWiLight Menu++ or nds-bootstrap, copy the file over again, and check that the Nightly build is still selected.
 
